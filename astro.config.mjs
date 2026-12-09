@@ -1,5 +1,6 @@
 import { defineConfig, envField } from 'astro/config';
 import vercel from '@astrojs/vercel'
+import { unified } from '@astrojs/markdown-remark'
 
 import UnoCSS from '@unocss/astro'
 import remarkWikiLink from "./src/plugins/wiki-link/index.ts";
@@ -53,40 +54,39 @@ export default defineConfig({
         assets: 'assets',
     },
     markdown: {
-
-        syntaxHighlight: false,
-        remarkRehype: {
-            footnoteLabel: ' '
-        },
-
-
-        remarkPlugins: [
-            remarkModifiedTime, // Run first to set lastModified before other plugins
-            remarkDirective,
-            remarkFigureCaption,
-            // RDNotePlugin,
-            [
-                remarkObsidianCallout,
-                {
-                    blockquoteClass: 'callout',
-                    titleTextTagName: "span",
-                    iconTagName: "span",
-                    // ...
-                },
+        processor: unified({
+            remarkRehype: {
+                footnoteLabel: ' '
+            },
+            remarkPlugins: [
+                remarkModifiedTime, // Run first to set lastModified before other plugins
+                remarkDirective,
+                remarkFigureCaption,
+                // RDNotePlugin,
+                [
+                    remarkObsidianCallout,
+                    {
+                        blockquoteClass: 'callout',
+                        titleTextTagName: "span",
+                        iconTagName: "span",
+                        // ...
+                    },
+                ],
+                RDBilibiliPlugin,
+                InternalLinkPlugin,
+                [remarkWikiLink, {
+                    permalinks: getPermalinks("src/content/"),
+                    pathFormat: "obsidian-short",
+                    hrefTemplate: (permalink) => {
+                        const href = permalink.replaceAll("src/content/", "/") + '/';
+                        if (!href.startsWith('/'))
+                            return '/' + href;
+                        return href;
+                    }
+                }],
             ],
-            RDBilibiliPlugin,
-            InternalLinkPlugin,
-            [remarkWikiLink, {
-                permalinks: getPermalinks("src/content/"),
-                pathFormat: "obsidian-short",
-                hrefTemplate: (permalink) => {
-                    const href = permalink.replaceAll("src/content/", "/") + '/';
-                    if (!href.startsWith('/'))
-                        return '/' + href;
-                    return href;
-                }
-            }],
-        ]
+        }),
+        syntaxHighlight: false,
     },
 
     integrations: [
