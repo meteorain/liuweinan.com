@@ -14,12 +14,13 @@
     "translate-posts": "tsx scripts/translate-posts.ts"
   },
   "dependencies": {
-    "@astrojs/check": "latest",
-    "@astrojs/mdx": "latest",
-    "@astrojs/rss": "latest",
-    "@astrojs/vercel": "latest",
-    "astro": "latest",
-    "astro-expressive-code": "latest",
+    "@astrojs/check": "0.9.10",
+    "@astrojs/markdown-remark": "^7.3.0",
+    "@astrojs/mdx": "8.0.0",
+    "@astrojs/rss": "4.0.19",
+    "@astrojs/vercel": "11.0.10",
+    "astro": "^7.3.1",
+    "astro-expressive-code": "0.44.2",
     "astro-i18n-aut": "^0.7.3",
     "globe.gl": "^2.46.1",
     "lodash": "latest",
@@ -29,14 +30,14 @@
     "typescript": "latest"
   },
   "devDependencies": {
-    "@expressive-code/core": "latest",
+    "@expressive-code/core": "0.44.2",
     "@microflash/remark-figure-caption": "latest",
     "@rollup/plugin-yaml": "latest",
     "@types/lodash": "latest",
     "@types/luxon": "latest",
     "@types/markdown-it": "latest",
     "@types/node": "^22.19.15",
-    "@unocss/astro": "latest",
+    "@unocss/astro": "66.10.0",
     "dotenv": "latest",
     "gray-matter": "latest",
     "hastscript": "latest",
@@ -46,7 +47,7 @@
     "remark-obsidian-callout": "latest",
     "tsx": "latest",
     "unist-util-visit": "latest",
-    "unocss": "latest",
+    "unocss": "66.10.0",
     "yaml": "latest"
   }
 }
