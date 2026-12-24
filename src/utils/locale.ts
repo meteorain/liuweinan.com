@@ -41,6 +41,11 @@ const useTranslation = (locale: Locale) => {
         const value = getNested(primary, key) ?? getNested(fallback, key);
         if (typeof value === 'string') return value;
 
+        // Tags/categories come from content and may not have locale entries.
+        if (key.startsWith('tags.') || key.startsWith('categories.')) {
+            return key.slice(key.indexOf('.') + 1);
+        }
+
         console.warn(`Translation for "${key}" not found`);
         return key.split('.').pop() ?? key;
     };

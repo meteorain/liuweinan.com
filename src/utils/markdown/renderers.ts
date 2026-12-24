@@ -12,7 +12,8 @@ import {
 import { getAllPosts } from '../content';
 import { getLocalePath, type Locale } from '../locale';
 import type { PostListItem } from '../content';
-import { bullet, entryToMarkdown, formatDate, markdownLink } from './content';
+import { bullet, findEntry, formatDate, markdownLink, serializeFrontmatter } from './content';
+import { ensureWikiPermalinks, prepareMarkdownBody } from '../wiki-links';
 import { markdownError, markdownResponse } from './response';
 import type {
     MarkdownDocument,
@@ -34,6 +35,15 @@ const normalizedPath = (pathname: string): string => {
 
 const localizedUrl = (path: string, locale: MarkdownRendererContext['locale']): string =>
     getLocalePath(locale, path.endsWith('/') ? path : `${path}/`);
+
+const entryToLocalizedMarkdown = (
+    entry: { body?: string; data: object },
+    locale: Locale,
+): string => {
+    const frontmatter = serializeFrontmatter(entry.data);
+    const body = prepareMarkdownBody(entry.body ?? '', locale);
+    return `---\n${frontmatter}\n---\n\n${body}`;
+};
 
 const postListMarkdown = (
     posts: Array<{ year: string; list: PostListItem[] }>,
@@ -87,15 +97,14 @@ const renderPostCollection = async (
 
 const renderPost = async (context: MarkdownRendererContext): Promise<MarkdownDocument | null> => {
     const slug = (context.params.slug ?? '').replace(/\.(md|mdx)$/, '');
-    const collection = context.locale === 'en'
-        ? await getCollection('posts-en')
-        : await getCollection('posts');
-    const entry = collection.find((item) => item.id === slug || item.id.endsWith(`/${slug}`));
+    const collectionName = context.locale === 'en' ? 'posts-en' : 'posts';
+    const entry = await getEntry(collectionName, slug)
+        ?? findEntry(await getCollection(collectionName), slug);
     if (!entry) return null;
 
     return {
         title: String(entry.data.title ?? slug),
-        body: entryToMarkdown(entry),
+        body: entryToLocalizedMarkdown(entry, context.locale),
         canonicalUrl: localizedUrl(`/posts/${slug}`, context.locale),
     };
 };
@@ -109,15 +118,15 @@ const renderCategory = (context: MarkdownRendererContext) => {
 };
 
 const renderTag = async (context: MarkdownRendererContext): Promise<MarkdownDocument> => {
-    const requestedTag = decodeURIComponent(context.params.tag ?? '').replace(/-/g, ' ');
-    const tags: string[] = context.locale === 'en'
-        ? (await getCollection('posts-en')).flatMap((entry) => entry.data.tags ?? [])
-        : (await getCollection('posts')).flatMap((entry) => entry.data.tags ?? []);
-    const actualTag = tags
-        .find((tag) => tag.replace(/\s/g, '-').toLowerCase() === (context.params.tag ?? '').toLowerCase())
-        ?? requestedTag;
-
-    return renderPostCollection(context, actualTag, '', `Tag: ${actualTag}`);
+    const requestedTag = decodeURIComponent(context.params.tag ?? '');
+    const result = await getAllPosts(context.locale, requestedTag);
+    const actualTag = result.resolvedTag || requestedTag.replace(/-/g, ' ');
+    const pageTitle = `Tag: ${actualTag}`;
+    return {
+        title: pageTitle,
+        body: postListMarkdown(result.posts, result.tags, context.locale, pageTitle, actualTag),
+        canonicalUrl: context.url.toString(),
+    };
 };
 
 const renderDoc = async (context: MarkdownRendererContext): Promise<MarkdownDocument | null> => {
@@ -127,7 +136,7 @@ const renderDoc = async (context: MarkdownRendererContext): Promise<MarkdownDocu
 
     return {
         title: String(entry.data.title ?? slug),
-        body: entryToMarkdown(entry),
+        body: entryToLocalizedMarkdown(entry, context.locale),
         canonicalUrl: localizedUrl(`/docs/${slug}`, context.locale),
     };
 };
@@ -143,7 +152,7 @@ const renderDocsHome = async (context: MarkdownRendererContext): Promise<Markdow
         ['不懂艺术', '/have-fun/'],
     ] as const;
     const body = [
-        entryToMarkdown(home),
+        entryToLocalizedMarkdown(home, context.locale),
         '',
         '## Navigation',
         '',
@@ -162,14 +171,16 @@ const renderWhois = async (context: MarkdownRendererContext): Promise<MarkdownDo
         ?? entries[0];
     if (!entry) return null;
 
+    const projectsHeading = context.locale === 'en' ? 'Projects' : '项目';
+    const stacksHeading = context.locale === 'en' ? 'Stacks' : '技术栈';
     const body = [
-        entryToMarkdown(entry),
+        entryToLocalizedMarkdown(entry, context.locale),
         '',
-        '## Projects',
+        `## ${projectsHeading}`,
         '',
         ...projects.map((item) => `- **${item.name}** — ${item.description} ([Open](${item.href}))`),
         '',
-        '## Stacks',
+        `## ${stacksHeading}`,
         '',
         ...stacks.map((item) => `- **${item.name}** — ${item.description} ([Open](${item.href}))`),
         '',
@@ -336,6 +347,7 @@ export async function renderMarkdownRequest(
 
     const params = route.match(pathname) ?? {};
     try {
+        await ensureWikiPermalinks();
         const document = await route.render({ request, url, locale, params });
         if (!document) return markdownError('The requested resource was not found.', 404);
         return markdownResponse(document);

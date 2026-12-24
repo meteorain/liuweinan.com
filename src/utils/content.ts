@@ -22,19 +22,42 @@ export interface PostsByYear {
 export const getPostsCollectionName = (locale: string): 'posts' | 'posts-en' =>
     locale === 'en' ? 'posts-en' : 'posts';
 
+export const slugifyTag = (value: string): string =>
+    value.trim().toLowerCase().replace(/\s+/g, '-');
+
+export const tagMatches = (candidate: string, requested: string): boolean => {
+    if (!requested) return true;
+    const left = slugifyTag(candidate);
+    const right = slugifyTag(requested.replace(/-/g, ' '));
+    return left === slugifyTag(requested) || left === right || candidate === requested;
+};
+
+const publishedPosts = (entries: PostEntry[]) =>
+    entries.filter((entry): entry is PostEntry & { data: PostEntry['data'] & { pubDate: Date } } =>
+        !entry.data.isDraft && entry.data.pubDate instanceof Date,
+    );
+
+export const resolveTagName = async (locale: string, requested: string): Promise<string> => {
+    if (!requested) return '';
+    const allPosts = publishedPosts(await getCollection(getPostsCollectionName(locale)));
+    const tags = allPosts.flatMap((entry) => entry.data.tags ?? []);
+    return tags.find((tag) => tagMatches(tag, requested)) ?? requested.replace(/-/g, ' ');
+};
+
 export const getAllPosts = async (
     locale: string,
     tag = '',
     category = '',
-): Promise<{ posts: PostsByYear[]; tags: Set<string> }> => {
-    const collectionName = getPostsCollectionName(locale);
-    const allPosts = await getCollection(collectionName);
+): Promise<{ posts: PostsByYear[]; tags: Set<string>; resolvedTag: string }> => {
+    const allPosts = publishedPosts(await getCollection(getPostsCollectionName(locale)));
+    const resolvedTag = tag
+        ? (allPosts.flatMap((entry) => entry.data.tags ?? []).find((item) => tagMatches(item, tag))
+            ?? tag.replace(/-/g, ' '))
+        : '';
+
     const filteredPosts: PostListItem[] = allPosts
-        .filter((entry): entry is PostEntry & { data: PostEntry['data'] & { pubDate: Date } } =>
-            !entry.data.isDraft && entry.data.pubDate instanceof Date,
-        )
         .filter((entry) => {
-            if (tag) return entry.data.tags?.includes(tag) ?? false;
+            if (resolvedTag) return entry.data.tags?.some((item) => tagMatches(item, resolvedTag)) ?? false;
             if (category) return entry.data.categories?.includes(category) ?? false;
             return true;
         })
@@ -64,5 +87,5 @@ export const getAllPosts = async (
         .map(([year, list]) => ({ year, list }));
 
     const tags = new Set(filteredPosts.flatMap((post) => post.tags ?? []));
-    return { posts, tags };
+    return { posts, tags, resolvedTag };
 };

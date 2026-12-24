@@ -4,6 +4,7 @@ import type { LiveLoader } from 'astro/loaders';
 import {
     getMoment,
     getMomentsPage,
+    getPlace,
     getPlaces,
     getReviewsPage,
     type Moment,
@@ -107,8 +108,7 @@ const placesLoader: LiveLoader<Place, { id: string }> = {
     name: 'yuhang-places',
     async loadEntry({ filter }) {
         try {
-            const places = await getPlaces();
-            const place = places.find((item) => String(item.id) === String(filter.id));
+            const place = await getPlace(filter.id);
             return place ? { id: String(place.id), data: place } : undefined;
         } catch (error) {
             return { error: error instanceof Error ? error : new Error(String(error)) };

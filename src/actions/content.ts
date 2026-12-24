@@ -9,8 +9,8 @@ import {
 import { actionErrorFrom, requireStudioAuth } from '../utils/studio-auth';
 
 const momentInput = z.object({
-    tags: z.string(),
-    body: z.string(),
+    tags: z.string().trim().min(1).max(500),
+    body: z.string().trim().min(1).max(50_000),
 });
 
 export const createMoment = defineAction({
@@ -27,16 +27,16 @@ export const createMoment = defineAction({
 });
 
 const reviewInput = z.object({
-    moments_id: z.string(),
-    imdb_id: z.string().min(1),
+    moments_id: z.string().trim().min(1).max(64),
+    imdb_id: z.string().trim().min(1).max(32),
     imdb_rating: z.number().nullable(),
-    rated_date: z.string(),
-    release_date: z.string().nullable(),
-    title: z.string(),
-    title_en: z.string(),
-    media_type: z.string(),
-    rating: z.string(),
-    content: z.string(),
+    rated_date: z.string().trim().min(1).max(32),
+    release_date: z.string().max(32).nullable(),
+    title: z.string().trim().min(1).max(500),
+    title_en: z.string().max(500),
+    media_type: z.string().trim().min(1).max(32),
+    rating: z.string().trim().min(1).max(16),
+    content: z.string().max(50_000),
 });
 
 export const createReview = defineAction({

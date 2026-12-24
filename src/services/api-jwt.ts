@@ -1,5 +1,5 @@
 import { SignJWT, importPKCS8 } from 'jose';
-import { API_JWT_PRIVATE_KEY, API_SECRET } from 'astro:env/server';
+import { API_JWT_PRIVATE_KEY } from 'astro:env/server';
 
 const JWT_ISS = 'yuhang.ch';
 const JWT_AUD = 'api.yuhang.ch';
@@ -14,7 +14,6 @@ export function normalizePem(pem: string): string {
     ) {
         s = s.slice(1, -1);
     }
-    // Collapse escape sequences until we have real PEM newlines.
     for (let i = 0; i < 3 && s.includes('\\n'); i++) {
         s = s.replace(/\\n/g, '\n');
     }
@@ -36,37 +35,34 @@ async function getPrivateKey(pem: string): Promise<CryptoKey> {
     return cachedKey;
 }
 
+const tokenCache = new Map<'read' | 'write', { token: string; expiresAt: number }>();
+
 export async function signApiJwt(scope: 'read' | 'write'): Promise<string> {
     if (!API_JWT_PRIVATE_KEY) {
         throw new Error('API_JWT_PRIVATE_KEY is not set');
     }
+
+    const cached = tokenCache.get(scope);
+    if (cached && cached.expiresAt > Date.now()) return cached.token;
+
     const key = await getPrivateKey(API_JWT_PRIVATE_KEY);
-    return new SignJWT({ scope })
+    const token = await new SignJWT({ scope })
         .setProtectedHeader({ alg: 'EdDSA' })
         .setIssuer(JWT_ISS)
         .setAudience(JWT_AUD)
         .setIssuedAt()
         .setExpirationTime(`${JWT_TTL_SECONDS}s`)
         .sign(key);
+
+    tokenCache.set(scope, {
+        token,
+        expiresAt: Date.now() + (JWT_TTL_SECONDS - 10) * 1000,
+    });
+    return token;
 }
 
-/** Prefer short-lived JWT; fall back to legacy static Bearer during cutover. */
+/** Short-lived Ed25519 JWT for SSR → api.yuhang.ch. */
 export async function getApiAuthorizationHeader(method: string): Promise<string> {
-    try {
-        if (API_JWT_PRIVATE_KEY) {
-            const jwt = await signApiJwt(requiredScope(method));
-            return `Bearer ${jwt}`;
-        }
-    } catch (error) {
-        console.error(
-            'API JWT sign failed; falling back to API_SECRET if available',
-            error instanceof Error ? error.message : error,
-        );
-    }
-
-    if (API_SECRET) {
-        return `Bearer ${API_SECRET}`;
-    }
-
-    throw new Error('No API auth configured (need API_JWT_PRIVATE_KEY or API_SECRET)');
+    const jwt = await signApiJwt(requiredScope(method));
+    return `Bearer ${jwt}`;
 }

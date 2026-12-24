@@ -1,0 +1,16 @@
+---
+import { useLocale } from '@utils/locale';
+import { resolveShortTarget } from '@utils/shorts';
+
+export const prerender = false;
+
+const { locale } = useLocale(Astro.url, Astro.locals.locale);
+const short = Astro.params.short ?? '';
+const target = await resolveShortTarget(locale, short);
+
+if (!target) {
+    return Astro.rewrite('/404/');
+}
+
+return Astro.redirect(target, target.startsWith('http') ? 302 : 301);
+---

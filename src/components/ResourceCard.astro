@@ -4,9 +4,10 @@ export interface Props {
     description: string;
     href: string;
     iconPath: string;
+    iconFillRule?: 'nonzero' | 'evenodd';
 }
 
-const { name, description, href, iconPath } = Astro.props;
+const { name, description, href, iconPath, iconFillRule } = Astro.props;
 ---
 
 <li
@@ -23,7 +24,7 @@ const { name, description, href, iconPath } = Astro.props;
                 viewBox="0 0 24 24"
                 xmlns="http://www.w3.org/2000/svg"
             >
-                <path d={iconPath}></path>
+                <path d={iconPath} fill-rule={iconFillRule}></path>
             </svg>
         </div>
         <div>

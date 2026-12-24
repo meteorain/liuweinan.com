@@ -53,6 +53,7 @@ function fromMarkdown(this: any, opts: FromMarkdownOptions = {}) {
                     isEmbed: token.isType === "embed",
                     target: null, // the target of the link, e.g. "Foo Bar#Heading" in "[[Foo Bar#Heading]]"
                     alias: null, // the alias of the link, e.g. "Foo" in "[[Foo Bar|Foo]]"
+                    externalUrl: null, // optional destination in `[[label]](url)`
                     permalink: null, // TODO shouldn't this be named just "link"?
                     exists: null, // TODO is this even needed here?
                     // fields for mdast-util-to-hast (used e.g. by remark-rehype)
@@ -77,12 +78,36 @@ function fromMarkdown(this: any, opts: FromMarkdownOptions = {}) {
         current.data.alias = alias;
     }
 
+    function exitWikiLinkExternal(token:any) {
+        const current = top(this.stack);
+        current.data.externalUrl = this.sliceSerialize(token);
+    }
+
     function exitWikiLink(token) {
         const wikiLink = top(this.stack)
         const {
-            data: {isEmbed, target, alias},
+            data: {isEmbed, target, alias, externalUrl},
         } = wikiLink;
         this.exit(token);
+
+        if (externalUrl) {
+            const displayName = alias || target;
+            if (isEmbed) {
+                wikiLink.data.hName = "img";
+                wikiLink.data.hProperties = {
+                    src: externalUrl,
+                    alt: displayName,
+                };
+                wikiLink.data.hChildren = [];
+            } else {
+                wikiLink.data.hName = "a";
+                wikiLink.data.hProperties = {
+                    href: externalUrl,
+                };
+                wikiLink.data.hChildren = [{type: "text", value: displayName}];
+            }
+            return;
+        }
         // eslint-disable-next-line no-useless-escape
         const wikiLinkWithHeadingPattern = /^(.*?)(#.*)?$/u;
         const [, path, heading = ""] = target.match(wikiLinkWithHeadingPattern);
@@ -180,6 +205,7 @@ function fromMarkdown(this: any, opts: FromMarkdownOptions = {}) {
         exit: {
             wikiLinkTarget: exitWikiLinkTarget,
             wikiLinkAlias: exitWikiLinkAlias,
+            wikiLinkExternal: exitWikiLinkExternal,
             wikiLink: exitWikiLink,
         },
     };

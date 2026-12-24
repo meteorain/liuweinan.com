@@ -7,7 +7,7 @@ import {
 } from '../services/api';
 import { actionErrorFrom, requireStudioAuth } from '../utils/studio-auth';
 
-const keywordInput = z.object({ keyword: z.string().trim().min(1) });
+const keywordInput = z.object({ keyword: z.string().trim().min(1).max(200) });
 
 export const searchMedia = defineAction({
     accept: 'json',

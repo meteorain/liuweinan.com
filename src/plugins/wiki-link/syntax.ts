@@ -22,6 +22,7 @@ function isEndOfLineOrFile(code: number) {
  * - `wikiLinkTarget`: The target of the link (the part before the alias divider)
  * - `wikiLinkAliasMarker`: The alias divider
  * - `wikiLinkAlias`: The alias of the link (the part after the alias divider)
+ * - `wikiLinkExternal`: Optional `(url)` after `]]`, used as an external markdown destination
  * */
 
 function wikiLink(opts: SyntaxOptions = {}) {
@@ -39,6 +40,7 @@ function wikiLink(opts: SyntaxOptions = {}) {
 
         let startMarkerCount = 0;
         let endMarkerCount = 0;
+        let hasExternal = false;
 
         return start;
 
@@ -142,6 +144,9 @@ function wikiLink(opts: SyntaxOptions = {}) {
         function consumeEnd(code: number) {
             if (endMarkerCount === 2) {
                 effects.exit("wikiLinkMarker");
+                if (code === codes.leftParenthesis) {
+                    return consumeExternalStart(code);
+                }
                 effects.exit("wikiLink");
                 return ok(code);
             }
@@ -154,6 +159,30 @@ function wikiLink(opts: SyntaxOptions = {}) {
             endMarkerCount++;
 
             return consumeEnd;
+        }
+
+        function consumeExternalStart(code: number) {
+            effects.consume(code);
+            effects.enter("wikiLinkExternal");
+            return consumeExternal;
+        }
+
+        function consumeExternal(code: number) {
+            if (code === codes.rightParenthesis) {
+                if (!hasExternal) return nok(code);
+                effects.exit("wikiLinkExternal");
+                effects.consume(code);
+                effects.exit("wikiLink");
+                return ok(code);
+            }
+
+            if (code === codes.eof || code === codes.space || isEndOfLineOrFile(code)) {
+                return nok(code);
+            }
+
+            hasExternal = true;
+            effects.consume(code);
+            return consumeExternal;
         }
     }
 

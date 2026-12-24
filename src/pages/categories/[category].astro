@@ -3,7 +3,7 @@ import PostsLayout from '@layouts/PostsLayout.astro';
 
 export const prerender = false;
 
-const { category } = Astro.params;
+const category = decodeURIComponent(Astro.params.category ?? '');
 ---
 
-<PostsLayout tag="" category={category ?? ''} />
+<PostsLayout tag="" category={category} />

@@ -3,7 +3,7 @@ import { useLocale } from '@utils/locale'
 import {formatDateYMD} from "../utils/format";
 import type { Review } from '../services/api';
 interface Props { body: Review }
-const { t, locale } = useLocale(Astro.url, Astro.locals.locale)
+const { t, locale, path } = useLocale(Astro.url, Astro.locals.locale)
 const { imdb_id, title, title_en, rating, rated_date, moments_id } = Astro.props.body
 
 const ratedDateISO = new Date(rated_date)
@@ -32,7 +32,7 @@ function stringRateToStarString(rating: string | number): string {
                     <span>
                         {' '}
                         |{' '}
-                        <a class="panda-link" aria-disabled="true" href={`/moments/${moments_id}/`}>
+                        <a class="panda-link" aria-disabled="true" href={path(`/moments/${moments_id}/`)}>
                             {t('reviews.review')}
                         </a>
                     </span>

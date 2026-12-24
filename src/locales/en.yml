@@ -11,7 +11,7 @@ nav:
     reviews: reviews
     places: places
     docs: docs
-    footprints: footprint
+    footprint: footprint
     gallery: gallery
 footer:
     home: home
@@ -76,3 +76,8 @@ categories:
     translation: translation
 reviews:
     review: review
+whois:
+    projects: Projects
+    stacks: Stacks
+docs:
+    home: home

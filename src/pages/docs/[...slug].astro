@@ -31,7 +31,7 @@ const { lastModified } = remarkPluginFrontmatter ?? {};
         <div class="mt-6">
             <h1 class="text-4xl">{title}</h1>
             <div class="flex sm:flex-row flex-col rounded-lg bg-stone-100 dark:bg-stone-800 p-2 px-4">
-                <span class="mr-2"><a class="panda-link" href={path('/docs/')}>home</a></span>
+                <span class="mr-2"><a class="panda-link" href={path('/docs/')}>{t('docs.home')}</a></span>
                 {slug.split('/').map((part, index, array) => {
                     const url = array.slice(0, index + 1).join('/');
                     return (

@@ -15,7 +15,6 @@ param(
 		'MAPBOX_TOKEN'
 	),
 	[string]$Environments = 'production,preview',
-	[switch]$IncludeLegacyApiSecret,
 	[switch]$LinkOnly
 )
 
@@ -119,10 +118,6 @@ if ($LinkOnly) {
 	exit 0
 }
 
-if ($IncludeLegacyApiSecret) {
-	$Keys = @($Keys) + @('API_SECRET')
-}
-
 foreach ($name in $Keys) {
 	$value = Get-DotEnvValue $envFile $name
 	if ([string]::IsNullOrWhiteSpace($value)) {
@@ -141,7 +136,7 @@ foreach ($name in $Keys) {
 	if ($linked.OrgId) {
 		$cliArgs += @('--scope', $linked.OrgId)
 	}
-	if (@('API_JWT_PRIVATE_KEY', 'STUDIO_SECRET', 'AMAP_KEY', 'API_SECRET') -contains $name) {
+	if (@('API_JWT_PRIVATE_KEY', 'STUDIO_SECRET', 'AMAP_KEY') -contains $name) {
 		$cliArgs += '--sensitive'
 	}
 

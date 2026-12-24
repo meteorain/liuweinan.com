@@ -22,26 +22,71 @@ const location = places
 ></canvas>
 
 <script>
-    import createGlobe from "cobe";
-    let canvas = document.getElementById("cobe") as HTMLCanvasElement;
-    const locations = JSON.parse(canvas.dataset.location);
+    type GlobeHandle = { destroy?: () => void };
+    let globe: GlobeHandle | null = null;
+    let globeObserver: IntersectionObserver | null = null;
+    let globeMountId = 0;
 
-    createGlobe(canvas, {
-        devicePixelRatio: 2,
-        width: 400 * 2,
-        height: 400 * 2,
-        phi: Math.PI -0.25,
-        theta: 0.7,
-        dark: 0,
-        diffuse: 1,
-        mapSamples: 36000,
-        mapBrightness: 3,
-        baseColor: [0.8, 0.8, 0.8], // 更改为深蓝色
-        markerColor: [0.9, 0.1, 0.1], // 更改为红色
-        glowColor: [0.5, 0.5, 0.5], // 更改
-        markers:locations,
-        scale: 1.1,
-        onRender: (_state) => {
+    function destroyGlobe() {
+        globeMountId += 1;
+        globeObserver?.disconnect();
+        globeObserver = null;
+        globe?.destroy?.();
+        globe = null;
+    }
+
+    async function mountGlobe() {
+        destroyGlobe();
+        const mountId = globeMountId;
+        const canvas = document.getElementById("cobe") as HTMLCanvasElement | null;
+        if (!canvas) return;
+
+        const { default: createGlobe } = await import("cobe");
+        if (mountId !== globeMountId) return;
+
+        const locations = JSON.parse(canvas.dataset.location ?? "[]");
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const size = 400;
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        globe = createGlobe(canvas, {
+            devicePixelRatio: dpr,
+            width: size * dpr,
+            height: size * dpr,
+            phi: Math.PI - 0.25,
+            theta: 0.7,
+            dark: 0,
+            diffuse: 1,
+            mapSamples: reduceMotion ? 2500 : 8000,
+            mapBrightness: 3,
+            baseColor: [0.8, 0.8, 0.8],
+            markerColor: [0.9, 0.1, 0.1],
+            glowColor: [0.5, 0.5, 0.5],
+            markers: locations,
+            scale: 1.1,
+            onRender: (_state) => {},
+        });
+    }
+
+    function scheduleGlobe() {
+        const canvas = document.getElementById("cobe");
+        if (!canvas) return;
+        if (!("IntersectionObserver" in window)) {
+            void mountGlobe();
+            return;
         }
-    });
+        globeObserver?.disconnect();
+        globeObserver = new IntersectionObserver((entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) {
+                globeObserver?.disconnect();
+                globeObserver = null;
+                void mountGlobe();
+            }
+        }, { rootMargin: "240px" });
+        globeObserver.observe(canvas);
+    }
+
+    scheduleGlobe();
+    document.addEventListener("astro:page-load", scheduleGlobe);
+    document.addEventListener("astro:before-swap", destroyGlobe);
 </script>

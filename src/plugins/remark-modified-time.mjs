@@ -4,6 +4,23 @@ import { existsSync, statSync } from 'fs'
 
 // Cache git timestamps per resolved file key to avoid repeated git calls
 const gitTimeCache = new Map()
+let gitAvailable = null
+
+function canUseGit() {
+    if (gitAvailable !== null) return gitAvailable
+    // Serverless runtimes often lack git; probing once avoids a spawn per post.
+    if (process.env.AWS_LAMBDA_FUNCTION_NAME) {
+        gitAvailable = false
+        return gitAvailable
+    }
+    try {
+        execSync('git --version', { stdio: 'pipe', timeout: 2000 })
+        gitAvailable = true
+    } catch {
+        gitAvailable = false
+    }
+    return gitAvailable
+}
 
 function setLastModifiedFromFile(absPath, frontmatter) {
     try {
@@ -43,6 +60,11 @@ export function remarkModifiedTime() {
             : normalize(process.cwd() + '/' + normalizedPath)
 
         const frontmatter = file.data.astro.frontmatter
+
+        if (!canUseGit()) {
+            setLastModifiedFromFile(absPath, frontmatter)
+            return
+        }
 
         try {
             const isInSubmodule = absPath.includes('src/content') || absPath.includes('src\\content')

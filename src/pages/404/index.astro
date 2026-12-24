@@ -2,7 +2,9 @@
 import Layout from '@layouts/Layout.astro'
 import { useLocale } from '@utils/locale'
 const { t } = useLocale(Astro.url, Astro.locals.locale)
-export const prerender = true
+// Must be SSR: a prerendered 404 makes Vercel emit catch-all → /404.html
+// with forced status 404, so /en/* never reaches locale middleware.
+export const prerender = false
 ---
 
 <Layout title={t('message.404-content')}>

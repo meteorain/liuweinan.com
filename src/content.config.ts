@@ -3,6 +3,7 @@ import { z } from 'astro/zod';
 import { glob } from 'astro/loaders';
 
 const postSchema = z.object({
+        id: z.string().optional(),
         title: z.string().optional(),
         'title-en': z.string().optional(),
         description: z.string().optional(),

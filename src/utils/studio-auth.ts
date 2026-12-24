@@ -1,8 +1,22 @@
 import { ActionError } from 'astro:actions';
 import { STUDIO_SECRET } from 'astro:env/server';
 
-export const isStudioAuthorized = (request: Request): boolean =>
-    request.headers.get('authorization') === `Basic ${STUDIO_SECRET}`;
+function timingSafeEqualString(a: string, b: string): boolean {
+    if (a.length !== b.length) return false;
+    let out = 0;
+    for (let i = 0; i < a.length; i++) {
+        out |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    }
+    return out === 0;
+}
+
+const expectedAuthorization = (): string => `Basic ${STUDIO_SECRET}`;
+
+export const isStudioAuthorized = (request: Request): boolean => {
+    const header = request.headers.get('authorization');
+    if (!header || !STUDIO_SECRET) return false;
+    return timingSafeEqualString(header, expectedAuthorization());
+};
 
 export const requireStudioAuth = (request: Request): void => {
     if (!isStudioAuthorized(request)) {

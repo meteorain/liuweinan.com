@@ -189,7 +189,8 @@ export async function getMoment(id: string): Promise<Moment | null> {
 }
 
 export async function getMomentsPage(page: number): Promise<PageResult<Moment>> {
-    const result = await apiFetch<PageResponse<Moment>>(`moments?page=${page}`);
+    const safePage = Number.isFinite(page) && page >= 1 ? Math.floor(page) : 1;
+    const result = await apiFetch<PageResponse<Moment>>(`moments?page=${safePage}`);
     return {
         items: result.moments ?? [],
         prev: result.prev ?? null,
@@ -198,7 +199,8 @@ export async function getMomentsPage(page: number): Promise<PageResult<Moment>> 
 }
 
 export async function getReviewsPage(page: number, mediaType = ''): Promise<PageResult<Review>> {
-    const query = new URLSearchParams({ page: String(page) });
+    const safePage = Number.isFinite(page) && page >= 1 ? Math.floor(page) : 1;
+    const query = new URLSearchParams({ page: String(safePage) });
     if (mediaType) query.set('media_type', mediaType);
 
     const result = await apiFetch<PageResponse<Review>>(`reviews?${query}`);
@@ -209,9 +211,47 @@ export async function getReviewsPage(page: number, mediaType = ''): Promise<Page
     };
 }
 
+let placesCache: { expiresAt: number; promise: Promise<Place[]> } | null = null;
+
 export async function getPlaces(): Promise<Place[]> {
-    const result = await apiFetch<PlacesResponse | Place[]>('places');
-    return Array.isArray(result) ? result : result.places ?? [];
+    if (placesCache && placesCache.expiresAt > Date.now()) return placesCache.promise;
+
+    const promise = apiFetch<PlacesResponse | Place[]>('places').then((result) =>
+        Array.isArray(result) ? result : result.places ?? [],
+    );
+    placesCache = { expiresAt: Date.now() + 30_000, promise };
+    try {
+        return await promise;
+    } catch (error) {
+        placesCache = null;
+        throw error;
+    }
+}
+
+export async function getPlace(id: string): Promise<Place | null> {
+    if (!id.trim()) return null;
+    try {
+        return await apiFetch<Place | null>(`places/${encodeURIComponent(id)}`);
+    } catch (error) {
+        if (error instanceof ApiError && (error.status === 404 || error.status === 405)) {
+            const places = await getPlaces();
+            return places.find((item) => String(item.id) === String(id)) ?? null;
+        }
+        throw error;
+    }
+}
+
+export async function getShortUrl(id: string): Promise<string | null> {
+    if (!id.trim()) return null;
+    try {
+        const result = await apiFetch<{ code?: number; url?: string | null }>(
+            `shorts/${encodeURIComponent(id)}`,
+        );
+        return result.url ?? null;
+    } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return null;
+        throw error;
+    }
 }
 
 export async function createMoment(tags: string, body: string): Promise<string> {

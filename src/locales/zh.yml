@@ -77,3 +77,8 @@ categories:
     translation: 翻译
 reviews:
     review: 评论
+whois:
+    projects: 项目
+    stacks: 技术栈
+docs:
+    home: 首页

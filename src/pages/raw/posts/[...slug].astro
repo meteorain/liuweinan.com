@@ -1,20 +1,19 @@
 ---
-import { getCollection } from 'astro:content';
-import { entryExtension, entryToMarkdown } from '../../../utils/markdown/content';
+import { getCollection, getEntry } from 'astro:content';
+import { entryExtension, entryToMarkdown, findEntry } from '../../../utils/markdown/content';
 import { markdownResponse } from '../../../utils/markdown/response';
 
 export const prerender = false;
 
-const fullSlug = Astro.params.slug ?? '';
+const fullSlug = (Astro.params.slug ?? '').replace(/\/+$/, '');
 const requestedExtension = fullSlug.match(/\.(md|mdx)$/)?.[1] as 'md' | 'mdx' | undefined;
 const postSlug = fullSlug.replace(/\.(md|mdx)$/, '');
 
 const locale = Astro.locals.locale;
 try {
-    const collection = locale === 'en'
-        ? await getCollection('posts-en')
-        : await getCollection('posts');
-    const entry = collection.find((item) => item.id === postSlug || item.id.endsWith(`/${postSlug}`));
+    const collectionName = locale === 'en' ? 'posts-en' : 'posts';
+    const entry = await getEntry(collectionName, postSlug)
+        ?? findEntry(await getCollection(collectionName), postSlug);
 
     if (!entry) {
         return new Response(`Entry not found for slug: ${postSlug}`, { status: 404 });

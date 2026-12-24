@@ -1,7 +1,7 @@
 ---
 import {relativeTo} from '@utils/format'
 import {useLocale} from '@utils/locale'
-import MarkdownIt from 'markdown-it'
+import { momentMarkdown } from '@utils/moment-markdown'
 import type { Moment } from '../services/api'
 interface Props { content: Moment }
 
@@ -14,10 +14,7 @@ const display_title_en = title_en || name_en
 const final_title = locale === 'en' ? display_title_en : display_title
 
 
-const content = new MarkdownIt('commonmark',{
-    breaks: true,
-    typographer: true
-}).render(body)
+const content = momentMarkdown.render(body)
 ---
 
 <div class="my-4">

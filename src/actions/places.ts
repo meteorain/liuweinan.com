@@ -5,16 +5,16 @@ import { createPlace as createPlaceApi, type CreatePlaceInput } from '../service
 import { actionErrorFrom, requireStudioAuth } from '../utils/studio-auth';
 
 const placeInput: z.ZodType<CreatePlaceInput> = z.object({
-    name: z.string(),
-    name_en: z.string(),
-    type: z.string(),
-    location: z.string(),
-    coordinates: z.string(),
+    name: z.string().trim().min(1).max(200),
+    name_en: z.string().max(200),
+    type: z.string().max(64),
+    location: z.string().max(500),
+    coordinates: z.string().max(128),
     rating: z.number(),
-    visit_date: z.string(),
-    description: z.string(),
-    photos: z.string(),
-    moments_id: z.string(),
+    visit_date: z.string().max(32),
+    description: z.string().max(10_000),
+    photos: z.string().max(10_000),
+    moments_id: z.string().max(64),
 });
 
 export const createPlace = defineAction({
@@ -53,9 +53,9 @@ interface AmapResponse {
 export const searchPOI = defineAction({
     accept: 'json',
     input: z.object({
-        keywords: z.string().trim().min(1),
-        region: z.string().optional(),
-        city: z.string().optional(),
+        keywords: z.string().trim().min(1).max(200),
+        region: z.string().max(100).optional(),
+        city: z.string().max(100).optional(),
     }),
     handler: async ({ keywords, region, city }, context) => {
         requireStudioAuth(context.request);
