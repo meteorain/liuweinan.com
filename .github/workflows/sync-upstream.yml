@@ -70,6 +70,12 @@ jobs:
             git checkout --ours -- .gitmodules && git add -- .gitmodules
           fi
 
+          # vercel.json 冲突时也用我们的：里面写着“sync/upstream 不部署”，一旦混进冲突标记就成了
+          # 无效 JSON，开关失效，Vercel 会去部署这个分支并发失败邮件。
+          if git ls-files -u -- vercel.json | grep -q .; then
+            git checkout --ours -- vercel.json && git add -- vercel.json
+          fi
+
           # 还有其它冲突 → 不静默跳过、也不依赖 Issues：把带冲突标记的合并提交并推分支、
           # 开/更新一个"⚠️需手动解决"的 PR，这样你在 PR 列表一定看得到（可让 Claude 拉
           # sync/upstream 分支解决冲突后再合并）。

@@ -38,7 +38,7 @@ function isPostsPage(item) {
 
                             href={path(`/${item}`)}
                             class="panda-link mr-4 animated hover:no-underline"
-                            class:list={url.toString().includes(item) || isPostsPage(item) ? 'active' : ''}
+                            class:list={url.pathname.includes(`/${item}`) || isPostsPage(item) ? 'active' : ''}
                     >{t(`nav.${item}`)}</a>
             )
         })

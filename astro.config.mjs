@@ -43,7 +43,6 @@ export default defineConfig({
             AMAP_KEY: envField.string({ context: "client", access: "public" }),
         }
     },
-    serverIslands: true,
 
     prefetch: true,
     site: 'https://yuhang.ch',
